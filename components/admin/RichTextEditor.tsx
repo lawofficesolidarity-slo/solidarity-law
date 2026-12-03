@@ -95,7 +95,6 @@ export default function RichTextEditor({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Pastikan editor tersedia sebelum proses upload.
     const activeEditor = editor;
 
     if (!activeEditor) {
@@ -160,7 +159,6 @@ export default function RichTextEditor({
         .from("article-images")
         .getPublicUrl(filePath);
 
-      // Masukkan gambar ke posisi kursor pada editor.
       activeEditor
         .chain()
         .focus()
@@ -278,27 +276,33 @@ export default function RichTextEditor({
           <option value="h3">Heading 3</option>
         </select>
 
+        {/* BOLD */}
         <button
           type="button"
           title="Bold"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor.chain().focus().toggleBold().run()}
           className={buttonClass(editor.isActive("bold"))}
         >
-          B
+          <strong>B</strong>
         </button>
 
+        {/* ITALIC */}
         <button
           type="button"
           title="Italic"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor.chain().focus().toggleItalic().run()}
           className={buttonClass(editor.isActive("italic"))}
         >
           <i>I</i>
         </button>
 
+        {/* UNDERLINE */}
         <button
           type="button"
           title="Underline"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           className={buttonClass(editor.isActive("underline"))}
         >

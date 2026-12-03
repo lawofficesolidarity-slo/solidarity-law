@@ -5,19 +5,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-type SubmitForReviewButtonProps = {
+type Props = {
   articleId: string;
 };
 
-export default function SubmitForReviewButton({
-  articleId,
-}: SubmitForReviewButtonProps) {
-  const router = useRouter();
+export default function SubmitForReviewButton({ articleId }: Props) {
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
   async function handleSubmit() {
     const confirmed = window.confirm(
-      "Apakah Anda yakin ingin mengirim artikel ini kepada Administrator untuk direview? Setelah dikirim, Anda tidak dapat mengedit artikel tersebut."
+      "Apakah Anda yakin ingin mengirim artikel ini kepada Administrator untuk ditinjau? Setelah dikirim, Anda tidak dapat mengedit artikel sampai dikembalikan ke status Draft."
     );
 
     if (!confirmed) return;
@@ -33,8 +31,7 @@ export default function SubmitForReviewButton({
       } = await supabase.auth.getUser();
 
       if (userError || !user) {
-        alert("Sesi login tidak ditemukan. Silakan login kembali.");
-        setLoading(false);
+        alert("Sesi login Anda berakhir. Silakan login kembali.");
         return;
       }
 
@@ -51,25 +48,23 @@ export default function SubmitForReviewButton({
         .maybeSingle();
 
       if (error) {
-        console.error("SUBMIT REVIEW ERROR:", error);
-        alert("Gagal mengirim artikel untuk review: " + error.message);
-        setLoading(false);
+        console.error("Gagal mengirim artikel:", error);
+        alert("Artikel gagal dikirim. Silakan coba kembali.");
         return;
       }
 
       if (!data) {
         alert(
-          "Artikel tidak dapat dikirim. Pastikan artikel masih berstatus Draft dan merupakan milik Anda."
+          "Artikel tidak dapat dikirim. Pastikan artikel masih berstatus Draft."
         );
-        setLoading(false);
         return;
       }
 
-      alert("Artikel berhasil dikirim kepada Administrator untuk direview.");
+      alert("Artikel berhasil dikirim kepada Administrator untuk ditinjau.");
 
       router.refresh();
     } catch (error) {
-      console.error("SUBMIT REVIEW ERROR:", error);
+      console.error(error);
       alert("Terjadi kesalahan. Silakan coba kembali.");
     } finally {
       setLoading(false);
@@ -81,9 +76,9 @@ export default function SubmitForReviewButton({
       type="button"
       onClick={handleSubmit}
       disabled={loading}
-      className="inline-flex items-center justify-center rounded-md bg-[#B20E03] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#850B04] disabled:cursor-not-allowed disabled:opacity-60"
+      className="mt-2 inline-flex items-center justify-center rounded-md bg-[#252A30] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#B20E03] disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {loading ? "Mengirim..." : "Kirim untuk Review"}
+      {loading ? "Mengirim..." : "Kirim ke Administrator"}
     </button>
   );
 }

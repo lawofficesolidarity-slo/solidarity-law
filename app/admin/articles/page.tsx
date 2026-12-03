@@ -2,19 +2,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import SubmitForReviewButton from "@/components/admin/SubmitForReviewButton";
 
 type Article = {
   id: string;
   title: string;
+  slug: string;
   status: string;
   created_at: string;
+  updated_at: string;
   author_id: string | null;
-};
-
-type Profile = {
-  id: string;
-  full_name: string | null;
-  role: string;
+  category_id: string | null;
 };
 
 function formatDate(date: string) {
@@ -43,7 +41,7 @@ function statusStyle(status: string) {
   return "bg-yellow-100 text-yellow-700";
 }
 
-export default async function AdminDashboardPage() {
+export default async function ArticlesPage() {
   const supabase = await createClient();
 
   const {
@@ -55,13 +53,13 @@ export default async function AdminDashboardPage() {
     redirect("/admin/login");
   }
 
-  const { data: currentProfile, error: profileError } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("full_name, role")
     .eq("id", user.id)
     .single();
 
-  if (profileError || !currentProfile) {
+  if (profileError || !profile) {
     return (
       <main className="min-h-screen bg-[#F4F1EC] p-6">
         <div className="mx-auto max-w-6xl rounded-xl bg-white p-8">
@@ -73,159 +71,30 @@ export default async function AdminDashboardPage() {
     );
   }
 
-  if (currentProfile.role !== "admin") {
-    redirect("/admin/articles");
+  const isAdmin = profile.role === "admin";
+  const isWriter = profile.role === "writer";
+
+  if (!isAdmin && !isWriter) {
+    redirect("/admin/login");
   }
 
-  const [
-    totalArticlesResult,
-    publishedResult,
-    pendingResult,
-    draftResult,
-    totalUsersResult,
-    totalCategoriesResult,
-    recentArticlesResult,
-  ] = await Promise.all([
-    supabase.from("articles").select("*", { count: "exact", head: true }),
-    supabase
-      .from("articles")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "published"),
-    supabase
-      .from("articles")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending_review"),
-    supabase
-      .from("articles")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "draft"),
-    supabase.from("profiles").select("*", { count: "exact", head: true }),
-    supabase
-      .from("article_categories")
-      .select("*", { count: "exact", head: true }),
-    supabase
-      .from("articles")
-      .select("id, title, status, created_at, author_id")
-      .order("created_at", { ascending: false })
-      .limit(6),
-  ]);
+  let articlesQuery = supabase
+    .from("articles")
+    .select(
+      "id, title, slug, status, created_at, updated_at, author_id, category_id"
+    )
+    .order("created_at", { ascending: false });
 
-  const dataErrors = [
-    totalArticlesResult.error,
-    publishedResult.error,
-    pendingResult.error,
-    draftResult.error,
-    totalUsersResult.error,
-    totalCategoriesResult.error,
-    recentArticlesResult.error,
-  ].filter(Boolean);
-
-  const recentArticles = (recentArticlesResult.data || []) as Article[];
-
-  const authorIds = [
-    ...new Set(
-      recentArticles
-        .map((article) => article.author_id)
-        .filter((id): id is string => Boolean(id))
-    ),
-  ];
-
-  let profiles: Profile[] = [];
-
-  if (authorIds.length > 0) {
-    const { data: profileData } = await supabase
-      .from("profiles")
-      .select("id, full_name, role")
-      .in("id", authorIds);
-
-    profiles = (profileData || []) as Profile[];
+  // Writer hanya dapat melihat artikel Draft miliknya sendiri.
+  if (isWriter) {
+    articlesQuery = articlesQuery
+      .eq("author_id", user.id)
+      .eq("status", "draft");
   }
 
-  const authorName = (authorId: string | null) => {
-    if (!authorId) return "Tidak diketahui";
+  const { data, error } = await articlesQuery;
 
-    const profile = profiles.find((item) => item.id === authorId);
-
-    return profile?.full_name || "Pengguna";
-  };
-
-  const cards = [
-    {
-      title: "Total Artikel",
-      value: totalArticlesResult.count ?? 0,
-      description: "Seluruh artikel dalam CMS",
-      color: "text-[#252A30]",
-      icon: "▤",
-    },
-    {
-      title: "Published",
-      value: publishedResult.count ?? 0,
-      description: "Artikel yang telah diterbitkan",
-      color: "text-green-700",
-      icon: "✓",
-    },
-    {
-      title: "Menunggu Review",
-      value: pendingResult.count ?? 0,
-      description: "Artikel yang perlu diperiksa",
-      color: "text-blue-700",
-      icon: "◷",
-    },
-    {
-      title: "Draft",
-      value: draftResult.count ?? 0,
-      description: "Artikel yang belum diterbitkan",
-      color: "text-yellow-700",
-      icon: "✎",
-    },
-    {
-      title: "Total Pengguna",
-      value: totalUsersResult.count ?? 0,
-      description: "Administrator dan Penulis",
-      color: "text-[#252A30]",
-      icon: "♙",
-    },
-    {
-      title: "Kategori",
-      value: totalCategoriesResult.count ?? 0,
-      description: "Kategori artikel tersedia",
-      color: "text-[#252A30]",
-      icon: "▦",
-    },
-  ];
-
-  const menus = [
-    {
-      title: "Manajemen Artikel",
-      description: "Kelola, periksa, edit, dan terbitkan artikel.",
-      href: "/admin/articles",
-      icon: "▤",
-    },
-    {
-      title: "Manajemen Kategori",
-      description: "Atur kategori dan pengelompokan artikel.",
-      href: "/admin/categories",
-      icon: "▦",
-    },
-    {
-      title: "Manajemen Media",
-      description: "Kelola gambar dan media artikel.",
-      href: "/admin/media",
-      icon: "▧",
-    },
-    {
-      title: "Manajemen Akun",
-      description: "Kelola akun Administrator dan Penulis.",
-      href: "/admin/users",
-      icon: "♙",
-    },
-    {
-      title: "Pengaturan",
-      description: "Pengaturan akun dan keamanan.",
-      href: "/admin/settings",
-      icon: "⚙",
-    },
-  ];
+  const articles = (data ?? []) as Article[];
 
   return (
     <main className="min-h-screen bg-[#F4F1EC] px-5 py-10 md:px-10">
@@ -238,179 +107,109 @@ export default async function AdminDashboardPage() {
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <h1 className="text-3xl font-bold text-[#252A30]">
-                Dashboard Administrator
+                Manajemen Artikel
               </h1>
 
               <p className="mt-2 text-sm text-[#66615B]">
-                Pusat pengelolaan dan pemantauan Content Management System.
+                {isAdmin
+                  ? "Kelola seluruh artikel dalam Content Management System."
+                  : "Kelola artikel Draft yang Anda buat sendiri."}
               </p>
             </div>
 
             <div className="rounded-lg border border-[#E7E0D7] bg-white px-5 py-3">
               <p className="text-xs text-[#99918A]">
-                Administrator
+                {isAdmin ? "Administrator" : "Penulis"}
               </p>
+
               <p className="mt-1 text-sm font-semibold text-[#252A30]">
-                {currentProfile.full_name || user.email}
+                {profile.full_name || user.email}
               </p>
             </div>
           </div>
         </header>
 
-        {dataErrors.length > 0 && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            Sebagian data dashboard gagal dimuat. Silakan muat ulang halaman
-            atau periksa konfigurasi database.
-          </div>
-        )}
-
-        <section className="mb-8">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-[#252A30]">
-              Ringkasan CMS
-            </h2>
-
-            <span className="text-xs text-[#99918A]">
-              Data terkini dari database
-            </span>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map((card) => (
-              <div
-                key={card.title}
-                className="rounded-xl border border-[#E7E0D7] bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-start justify-between">
-                  <p className="text-sm font-medium text-[#66615B]">
-                    {card.title}
-                  </p>
-
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F1EC] text-lg text-[#B20E03]">
-                    {card.icon}
-                  </span>
-                </div>
-
-                <p className={`mt-4 text-3xl font-bold ${card.color}`}>
-                  {card.value}
-                </p>
-
-                <p className="mt-2 text-xs text-[#99918A]">
-                  {card.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-bold text-blue-900">
-                Artikel Menunggu Pemeriksaan
-              </p>
-
-              <p className="mt-1 text-sm text-blue-800">
-                Terdapat {pendingResult.count ?? 0} artikel yang menunggu
-                review Administrator.
-              </p>
-            </div>
-
-            <Link
-              href="/admin/articles?status=pending_review"
-              className="inline-flex items-center justify-center rounded-md bg-[#B20E03] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#850B04]"
-            >
-              Periksa Artikel →
-            </Link>
-          </div>
-        </section>
-
-        <section className="mb-8">
-          <h2 className="mb-4 text-lg font-bold text-[#252A30]">
-            Akses Cepat
-          </h2>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {menus.map((menu) => (
-              <Link
-                key={menu.href}
-                href={menu.href}
-                className="group rounded-xl border border-[#E7E0D7] bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-[#B20E03]"
-              >
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-[#F4F1EC] text-xl text-[#B20E03] transition group-hover:bg-[#B20E03] group-hover:text-white">
-                  {menu.icon}
-                </div>
-
-                <h3 className="font-bold text-[#252A30]">
-                  {menu.title}
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-[#66615B]">
-                  {menu.description}
-                </p>
-
-                <p className="mt-4 text-xs font-bold text-[#B20E03]">
-                  Buka Menu →
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-
         <section className="rounded-xl border border-[#E7E0D7] bg-white p-6 shadow-sm">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-lg font-bold text-[#252A30]">
-                Artikel Terbaru
+                Daftar Artikel
               </h2>
 
               <p className="mt-1 text-sm text-[#66615B]">
-                Enam artikel terakhir yang masuk ke CMS.
+                {articles.length} artikel ditemukan
               </p>
             </div>
 
             <Link
-              href="/admin/articles"
-              className="text-sm font-semibold text-[#B20E03] hover:underline"
+              href="/admin/articles/new"
+              className="inline-flex items-center justify-center rounded-md bg-[#B20E03] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#850B04]"
             >
-              Lihat Semua Artikel →
+              + Buat Artikel
             </Link>
           </div>
 
-          {recentArticles.length === 0 ? (
+          {error ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              Gagal mengambil daftar artikel. Silakan muat ulang halaman.
+            </div>
+          ) : articles.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[#E7E0D7] p-10 text-center">
-              <p className="text-sm text-[#66615B]">
-                Belum ada artikel yang tersedia.
+              <h3 className="font-semibold text-[#252A30]">
+                Belum ada artikel
+              </h3>
+
+              <p className="mt-2 text-sm text-[#66615B]">
+                {isAdmin
+                  ? "Artikel yang dibuat akan muncul di halaman ini."
+                  : "Anda belum memiliki artikel Draft."}
               </p>
+
+              <Link
+                href="/admin/articles/new"
+                className="mt-5 inline-flex rounded-md bg-[#B20E03] px-5 py-3 text-sm font-semibold text-white hover:bg-[#850B04]"
+              >
+                Buat Artikel Baru
+              </Link>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left">
+              <table className="w-full min-w-[750px] text-left">
                 <thead>
                   <tr className="border-b border-[#E7E0D7] text-xs uppercase tracking-wide text-[#66615B]">
                     <th className="px-3 py-4">Judul Artikel</th>
-                    <th className="px-3 py-4">Penulis</th>
+                    {isAdmin && (
+                      <th className="px-3 py-4">Penulis</th>
+                    )}
                     <th className="px-3 py-4">Status</th>
-                    <th className="px-3 py-4">Tanggal</th>
+                    <th className="px-3 py-4">Tanggal Dibuat</th>
                     <th className="px-3 py-4">Aksi</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {recentArticles.map((article) => (
+                  {articles.map((article) => (
                     <tr
                       key={article.id}
                       className="border-b border-[#E7E0D7] last:border-0"
                     >
                       <td className="px-3 py-4">
-                        <p className="max-w-xs font-semibold text-[#252A30]">
+                        <p className="max-w-sm font-semibold text-[#252A30]">
                           {article.title}
+                        </p>
+
+                        <p className="mt-1 text-xs text-[#99918A]">
+                          /{article.slug}
                         </p>
                       </td>
 
-                      <td className="px-3 py-4 text-sm text-[#66615B]">
-                        {authorName(article.author_id)}
-                      </td>
+                      {isAdmin && (
+                        <td className="px-3 py-4 text-sm text-[#66615B]">
+                          {article.author_id === user.id
+                            ? "Anda"
+                            : article.author_id || "Tidak diketahui"}
+                        </td>
+                      )}
 
                       <td className="px-3 py-4">
                         <span
@@ -425,14 +224,20 @@ export default async function AdminDashboardPage() {
                       </td>
 
                       <td className="px-3 py-4">
-                        <Link
-                          href={`/admin/articles/${article.id}/edit`}
-                          className="text-xs font-semibold text-[#B20E03] hover:underline"
-                        >
-                          {article.status === "pending_review"
-                            ? "Review Artikel"
-                            : "Lihat / Edit"}
-                        </Link>
+                        <div className="flex flex-col items-start gap-2">
+                          {(isAdmin || article.status === "draft") && (
+                            <Link
+                              href={`/admin/articles/${article.id}/edit`}
+                              className="text-xs font-semibold text-[#B20E03] hover:underline"
+                            >
+                              {isAdmin ? "Lihat / Edit" : "Edit Draft"}
+                            </Link>
+                          )}
+
+                          {isWriter && article.status === "draft" && (
+                            <SubmitForReviewButton articleId={article.id} />
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -441,16 +246,6 @@ export default async function AdminDashboardPage() {
             </div>
           )}
         </section>
-
-        <footer className="mt-10 border-t border-[#D2B48C] pt-6 text-center">
-          <p className="text-sm font-bold text-[#252A30]">
-            SOLIDARITY LAW OFFICE
-          </p>
-
-          <p className="mt-2 text-xs text-[#99918A]">
-            Content Management System · Administrator Panel
-          </p>
-        </footer>
       </div>
     </main>
   );
