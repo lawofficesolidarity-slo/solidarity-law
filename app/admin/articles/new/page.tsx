@@ -39,7 +39,6 @@ export default function NewArticlePage() {
 
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
-  const [ogImage, setOgImage] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -56,7 +55,9 @@ export default function NewArticlePage() {
         } = await supabase.auth.getUser();
 
         if (userError || !user) {
-          throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
+          throw new Error(
+            "Sesi login tidak ditemukan. Silakan login kembali."
+          );
         }
 
         const { data: profile, error: profileError } = await supabase
@@ -137,7 +138,9 @@ export default function NewArticlePage() {
       } = await supabase.auth.getUser();
 
       if (userError || !user || user.id !== userId) {
-        throw new Error("Sesi login tidak valid. Silakan login kembali.");
+        throw new Error(
+          "Sesi login tidak valid. Silakan login kembali."
+        );
       }
 
       // Verifikasi ulang role sebelum menyimpan artikel.
@@ -148,7 +151,9 @@ export default function NewArticlePage() {
         .single();
 
       if (profileError || !profile) {
-        throw new Error("Gagal memverifikasi hak akses pengguna.");
+        throw new Error(
+          "Gagal memverifikasi hak akses pengguna."
+        );
       }
 
       if (!["admin", "writer"].includes(profile.role)) {
@@ -163,7 +168,9 @@ export default function NewArticlePage() {
         .trim();
 
       if (!title.trim() || !slug.trim() || !plainText) {
-        throw new Error("Judul, slug, dan isi artikel wajib diisi.");
+        throw new Error(
+          "Judul, slug, dan isi artikel wajib diisi."
+        );
       }
 
       if (metaTitle.length > 255) {
@@ -171,24 +178,9 @@ export default function NewArticlePage() {
       }
 
       if (metaDescription.length > 320) {
-        throw new Error("Meta Description maksimal 320 karakter.");
-      }
-
-      if (ogImage.trim()) {
-        try {
-          const parsedUrl = new URL(ogImage.trim());
-
-          if (
-            parsedUrl.protocol !== "https:" &&
-            parsedUrl.protocol !== "http:"
-          ) {
-            throw new Error();
-          }
-        } catch {
-          throw new Error(
-            "Open Graph Image harus menggunakan URL gambar yang valid (http atau https)."
-          );
-        }
+        throw new Error(
+          "Meta Description maksimal 320 karakter."
+        );
       }
 
       if (image) {
@@ -199,11 +191,15 @@ export default function NewArticlePage() {
         ];
 
         if (!allowedTypes.includes(image.type)) {
-          throw new Error("Format gambar harus JPG, PNG, atau WebP.");
+          throw new Error(
+            "Format gambar harus JPG, PNG, atau WebP."
+          );
         }
 
         if (image.size > 5 * 1024 * 1024) {
-          throw new Error("Ukuran gambar maksimal 5 MB.");
+          throw new Error(
+            "Ukuran gambar maksimal 5 MB."
+          );
         }
       }
 
@@ -213,6 +209,7 @@ export default function NewArticlePage() {
 
       let imageUrl: string | null = null;
 
+      // Mengunggah gambar utama ke Supabase Storage.
       if (image) {
         const extension =
           image.name.split(".").pop()?.toLowerCase() || "jpg";
@@ -228,7 +225,8 @@ export default function NewArticlePage() {
 
         if (uploadError) {
           throw new Error(
-            "Gagal mengunggah gambar: " + uploadError.message
+            "Gagal mengunggah gambar: " +
+              uploadError.message
           );
         }
 
@@ -239,6 +237,7 @@ export default function NewArticlePage() {
         imageUrl = publicUrl.publicUrl;
       }
 
+      // Gambar utama otomatis digunakan sebagai Open Graph Image.
       const { error: insertError } = await supabase
         .from("articles")
         .insert({
@@ -257,7 +256,7 @@ export default function NewArticlePage() {
           meta_title: metaTitle.trim() || title.trim(),
           meta_description:
             metaDescription.trim() || excerpt.trim() || null,
-          og_image: ogImage.trim() || null,
+          og_image: imageUrl,
         });
 
       if (insertError) {
@@ -296,8 +295,10 @@ export default function NewArticlePage() {
       <main className="min-h-screen bg-[#F4F1EC] px-6 py-16">
         <div className="mx-auto max-w-5xl rounded-xl bg-white p-8">
           <p className="text-sm text-red-700">
-            {message || "Anda tidak memiliki akses untuk membuat artikel."}
+            {message ||
+              "Anda tidak memiliki akses untuk membuat artikel."}
           </p>
+
           <Link
             href="/admin/articles"
             className="mt-5 inline-block text-sm font-semibold text-[#B20E03]"
@@ -385,7 +386,9 @@ export default function NewArticlePage() {
               className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03] disabled:bg-gray-100"
             >
               <option value="">
-                {categoriesLoading ? "Memuat kategori..." : "Pilih kategori"}
+                {categoriesLoading
+                  ? "Memuat kategori..."
+                  : "Pilih kategori"}
               </option>
 
               {categories.map((category) => (
@@ -446,12 +449,15 @@ export default function NewArticlePage() {
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+              onChange={(e) =>
+                setImage(e.target.files?.[0] ?? null)
+              }
               className="w-full rounded-md border border-[#E7E0D7] px-4 py-3 text-sm"
             />
 
             <p className="mt-1 text-xs text-[#66615B]">
               Format JPG, PNG, atau WebP. Maksimal 5 MB.
+              Gambar ini juga otomatis digunakan sebagai Open Graph Image.
             </p>
 
             {image && (
@@ -511,40 +517,17 @@ export default function NewArticlePage() {
               </p>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-[#252A30]">
-                Open Graph Image URL
-              </label>
-
-              <input
-                type="url"
-                value={ogImage}
-                onChange={(e) => setOgImage(e.target.value)}
-                placeholder="https://..."
-                className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
-              />
-
-              <p className="mt-1 text-xs leading-6 text-[#66615B]">
-                Masukkan URL gambar publik untuk tampilan saat artikel
-                dibagikan ke WhatsApp dan media sosial.
+            <div className="rounded-md border border-[#E7E0D7] bg-white p-4">
+              <p className="text-sm font-semibold text-[#252A30]">
+                Open Graph Image
               </p>
 
-              {ogImage.trim() && (
-                <div className="mt-3">
-                  <p className="mb-2 text-xs font-semibold text-[#514D48]">
-                    Pratinjau gambar:
-                  </p>
-
-                  <img
-                    src={ogImage}
-                    alt="Pratinjau Open Graph"
-                    className="max-h-48 w-auto rounded-lg border border-[#E7E0D7] object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                </div>
-              )}
+              <p className="mt-1 text-xs leading-6 text-[#66615B]">
+                Gambar utama artikel akan otomatis digunakan sebagai
+                gambar preview ketika artikel dibagikan melalui
+                WhatsApp dan media sosial. Anda tidak perlu mengisi
+                URL secara manual.
+              </p>
             </div>
           </div>
 
@@ -560,7 +543,9 @@ export default function NewArticlePage() {
                 className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
               >
                 <option value="draft">Simpan sebagai Draft</option>
-                <option value="published">Publikasikan Artikel</option>
+                <option value="published">
+                  Publikasikan Artikel
+                </option>
               </select>
             </div>
           )}
@@ -570,6 +555,7 @@ export default function NewArticlePage() {
               <p className="text-sm font-semibold text-[#252A30]">
                 Status Artikel: Draft
               </p>
+
               <p className="mt-1 text-xs text-[#66615B]">
                 Hanya Administrator yang dapat menerbitkan artikel.
               </p>

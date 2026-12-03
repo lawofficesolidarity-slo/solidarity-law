@@ -7,6 +7,8 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+const siteUrl = "https://www.solidaritylawoffice.com";
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -16,7 +18,7 @@ export async function generateMetadata({
   const { data: article } = await supabase
     .from("articles")
     .select(
-      "title, slug, excerpt, featured_image, meta_title, meta_description, og_image, status"
+      "title, slug, excerpt, featured_image, meta_title, meta_description, status"
     )
     .eq("slug", slug)
     .eq("status", "published")
@@ -34,32 +36,36 @@ export async function generateMetadata({
     };
   }
 
+  // Judul SEO menggunakan Meta Title.
   const title =
     article.meta_title?.trim() ||
     article.title ||
     "Artikel Solidarity Law Office";
 
+  // Deskripsi SEO menggunakan Meta Description.
   const description =
     article.meta_description?.trim() ||
     article.excerpt?.trim() ||
     "Informasi hukum, wawasan, dan edukasi dari Solidarity Law Office.";
 
-  const image =
-    article.og_image?.trim() ||
-    article.featured_image ||
-    undefined;
+  // Gambar utama artikel menjadi Open Graph Image.
+  const image = article.featured_image?.trim() || undefined;
 
-  const siteUrl = "https://www.solidaritylawoffice.com";
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
 
   return {
+    metadataBase: new URL(siteUrl),
+
     title: {
       absolute: `${title} | Solidarity Law Office`,
     },
+
     description,
+
     alternates: {
       canonical: articleUrl,
     },
+
     openGraph: {
       type: "article",
       locale: "id_ID",
@@ -67,7 +73,7 @@ export async function generateMetadata({
       siteName: "Solidarity Law Office",
       title,
       description,
-      publishedTime: undefined,
+
       images: image
         ? [
             {
@@ -77,6 +83,7 @@ export async function generateMetadata({
           ]
         : [],
     },
+
     twitter: {
       card: image ? "summary_large_image" : "summary",
       title,

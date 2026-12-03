@@ -55,7 +55,6 @@ export default function EditArticlePage() {
 
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
-  const [ogImage, setOgImage] = useState("");
 
   useEffect(() => {
     async function loadData() {
@@ -69,7 +68,9 @@ export default function EditArticlePage() {
         } = await supabase.auth.getUser();
 
         if (userError || !user) {
-          throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
+          throw new Error(
+            "Sesi login tidak ditemukan. Silakan login kembali."
+          );
         }
 
         setUserId(user.id);
@@ -119,10 +120,12 @@ export default function EditArticlePage() {
 
         const article = articleResult.data as Article;
 
-        // Penulis hanya boleh mengedit artikel miliknya yang masih Draft.
+        // Writer hanya boleh mengedit artikel miliknya yang masih Draft.
         if (profile.role === "writer") {
           if (article.author_id !== user.id) {
-            throw new Error("Anda tidak diperbolehkan mengedit artikel ini.");
+            throw new Error(
+              "Anda tidak diperbolehkan mengedit artikel ini."
+            );
           }
 
           if (article.status !== "draft") {
@@ -142,7 +145,6 @@ export default function EditArticlePage() {
 
         setMetaTitle(article.meta_title || "");
         setMetaDescription(article.meta_description || "");
-        setOgImage(article.og_image || "");
 
         setCategories(categoryResult.data || []);
       } catch (error) {
@@ -173,7 +175,9 @@ export default function EditArticlePage() {
       } = await supabase.auth.getUser();
 
       if (userError || !user || user.id !== userId) {
-        throw new Error("Sesi login tidak valid. Silakan login kembali.");
+        throw new Error(
+          "Sesi login tidak valid. Silakan login kembali."
+        );
       }
 
       const { data: profile, error: profileError } = await supabase
@@ -183,7 +187,9 @@ export default function EditArticlePage() {
         .single();
 
       if (profileError || !profile) {
-        throw new Error("Tidak dapat memverifikasi hak akses pengguna.");
+        throw new Error(
+          "Tidak dapat memverifikasi hak akses pengguna."
+        );
       }
 
       const currentRole = profile.role;
@@ -204,7 +210,9 @@ export default function EditArticlePage() {
 
       if (currentRole === "writer") {
         if (currentArticle.author_id !== user.id) {
-          throw new Error("Anda tidak dapat mengedit artikel milik pengguna lain.");
+          throw new Error(
+            "Anda tidak dapat mengedit artikel milik pengguna lain."
+          );
         }
 
         if (currentArticle.status !== "draft") {
@@ -220,7 +228,9 @@ export default function EditArticlePage() {
         .trim();
 
       if (!title.trim() || !slug.trim() || !plainText) {
-        throw new Error("Judul, slug, dan isi artikel wajib diisi.");
+        throw new Error(
+          "Judul, slug, dan isi artikel wajib diisi."
+        );
       }
 
       if (metaTitle.length > 255) {
@@ -231,29 +241,14 @@ export default function EditArticlePage() {
         throw new Error("Meta Description maksimal 320 karakter.");
       }
 
-      if (ogImage.trim()) {
-        try {
-          const parsedUrl = new URL(ogImage.trim());
-
-          if (
-            parsedUrl.protocol !== "https:" &&
-            parsedUrl.protocol !== "http:"
-          ) {
-            throw new Error();
-          }
-        } catch {
-          throw new Error(
-            "Open Graph Image harus menggunakan URL gambar yang valid (http atau https)."
-          );
-        }
-      }
-
       // Penulis selalu menyimpan artikel sebagai Draft.
       const finalStatus =
         currentRole === "writer" ? "draft" : status;
 
+      // Jika tidak ada gambar baru, gunakan gambar utama yang lama.
       let imageUrl = featuredImage;
 
+      // Jika ada gambar baru, unggah ke Supabase Storage.
       if (newImage) {
         const allowedTypes = [
           "image/jpeg",
@@ -262,7 +257,9 @@ export default function EditArticlePage() {
         ];
 
         if (!allowedTypes.includes(newImage.type)) {
-          throw new Error("Format gambar harus JPG, PNG, atau WebP.");
+          throw new Error(
+            "Format gambar harus JPG, PNG, atau WebP."
+          );
         }
 
         if (newImage.size > 5 * 1024 * 1024) {
@@ -335,7 +332,9 @@ export default function EditArticlePage() {
 
         meta_title: metaTitle.trim() || null,
         meta_description: metaDescription.trim() || null,
-        og_image: ogImage.trim() || null,
+
+        // Open Graph Image otomatis mengikuti gambar utama.
+        og_image: imageUrl,
 
         published_at:
           finalStatus === "published"
@@ -409,6 +408,7 @@ export default function EditArticlePage() {
       <main className="min-h-screen bg-[#F4F1EC] px-6 py-16">
         <div className="mx-auto max-w-5xl rounded-xl bg-white p-8">
           <p className="text-sm text-red-700">{message}</p>
+
           <Link
             href="/admin/articles"
             className="mt-5 inline-block text-sm font-semibold text-[#B20E03]"
@@ -452,6 +452,7 @@ export default function EditArticlePage() {
             <label className="mb-2 block text-sm font-semibold text-[#252A30]">
               Judul Artikel *
             </label>
+
             <input
               type="text"
               value={title}
@@ -465,6 +466,7 @@ export default function EditArticlePage() {
             <label className="mb-2 block text-sm font-semibold text-[#252A30]">
               Slug Artikel *
             </label>
+
             <input
               type="text"
               value={slug}
@@ -472,6 +474,7 @@ export default function EditArticlePage() {
               required
               className="w-full rounded-md border border-[#E7E0D7] px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
             />
+
             <p className="mt-2 text-xs text-[#66615B]">
               Slug merupakan alamat artikel pada website.
             </p>
@@ -481,12 +484,14 @@ export default function EditArticlePage() {
             <label className="mb-2 block text-sm font-semibold text-[#252A30]">
               Kategori Artikel
             </label>
+
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
             >
               <option value="">Pilih kategori</option>
+
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -499,6 +504,7 @@ export default function EditArticlePage() {
             <label className="mb-2 block text-sm font-semibold text-[#252A30]">
               Ringkasan Artikel
             </label>
+
             <textarea
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
@@ -512,6 +518,7 @@ export default function EditArticlePage() {
             <label className="mb-2 block text-sm font-semibold text-[#252A30]">
               Isi Artikel *
             </label>
+
             <RichTextEditor content={content} onChange={setContent} />
           </div>
 
@@ -525,6 +532,7 @@ export default function EditArticlePage() {
                 <p className="mb-2 text-xs text-[#66615B]">
                   Gambar utama saat ini:
                 </p>
+
                 <img
                   src={featuredImage}
                   alt="Gambar utama artikel"
@@ -559,6 +567,7 @@ export default function EditArticlePage() {
               <h2 className="text-sm font-bold uppercase tracking-wider text-[#B20E03]">
                 Pengaturan SEO
               </h2>
+
               <p className="mt-2 text-xs leading-6 text-[#66615B]">
                 Atur judul dan deskripsi agar artikel lebih mudah dikenali
                 mesin pencari serta memiliki tampilan yang baik ketika
@@ -570,6 +579,7 @@ export default function EditArticlePage() {
               <label className="mb-2 block text-sm font-semibold text-[#252A30]">
                 Meta Title
               </label>
+
               <input
                 type="text"
                 value={metaTitle}
@@ -578,6 +588,7 @@ export default function EditArticlePage() {
                 placeholder="Judul SEO artikel"
                 className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
               />
+
               <p className="mt-2 text-xs text-[#66615B]">
                 {metaTitle.length}/255 karakter.
               </p>
@@ -587,6 +598,7 @@ export default function EditArticlePage() {
               <label className="mb-2 block text-sm font-semibold text-[#252A30]">
                 Meta Description
               </label>
+
               <textarea
                 value={metaDescription}
                 onChange={(e) => setMetaDescription(e.target.value)}
@@ -595,25 +607,22 @@ export default function EditArticlePage() {
                 placeholder="Tuliskan deskripsi singkat artikel..."
                 className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
               />
+
               <p className="mt-2 text-xs text-[#66615B]">
                 {metaDescription.length}/320 karakter.
               </p>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-[#252A30]">
-                Open Graph Image URL
-              </label>
-              <input
-                type="url"
-                value={ogImage}
-                onChange={(e) => setOgImage(e.target.value)}
-                placeholder="https://..."
-                className="w-full rounded-md border border-[#E7E0D7] bg-white px-4 py-3 text-sm outline-none focus:border-[#B20E03]"
-              />
-              <p className="mt-2 text-xs leading-6 text-[#66615B]">
-                Masukkan URL gambar publik untuk tampilan saat artikel
-                dibagikan ke WhatsApp dan media sosial.
+            <div className="rounded-md border border-[#E7E0D7] bg-white p-4">
+              <p className="text-sm font-semibold text-[#252A30]">
+                Open Graph Image
+              </p>
+
+              <p className="mt-1 text-xs leading-6 text-[#66615B]">
+                Gambar utama artikel otomatis digunakan sebagai gambar
+                preview ketika artikel dibagikan melalui WhatsApp dan
+                media sosial. Jika gambar utama diganti, gambar Open Graph
+                juga akan otomatis diperbarui.
               </p>
             </div>
           </div>
@@ -623,6 +632,7 @@ export default function EditArticlePage() {
               <label className="mb-2 block text-sm font-semibold text-[#252A30]">
                 Status Artikel
               </label>
+
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
@@ -640,6 +650,7 @@ export default function EditArticlePage() {
               <p className="text-sm font-semibold text-[#252A30]">
                 Status Artikel: Draft
               </p>
+
               <p className="mt-1 text-xs text-[#66615B]">
                 Hanya Administrator yang dapat menerbitkan artikel.
               </p>
