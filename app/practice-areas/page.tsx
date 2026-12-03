@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useLanguage } from "@/components/LanguageProvider";
@@ -151,41 +152,83 @@ export default function PracticeAreasPage() {
       ];
 
   return (
-    <section className="min-h-screen bg-black">
+    <main className="min-h-screen bg-[#F4F1EC]">
       <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+
+        {/* PAGE HEADER */}
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-amber-600">
-            {label}
+          <p className="text-sm font-bold uppercase tracking-[0.28em] text-[#B20E03]">
+            SOLIDARITY LAW OFFICE
           </p>
 
-          <h1 className="mt-4 text-3xl font-bold text-white sm:text-4xl">
-            {heading}
+          <h1 className="mt-4 text-3xl font-bold text-[#252A30] sm:text-4xl">
+            {label}
           </h1>
 
-          <p className="mt-6 text-base leading-8 text-slate-300 sm:text-lg">
+          <div className="mx-auto mt-5 h-1 w-16 rounded-full bg-[#B20E03]" />
+
+          <h2 className="mt-7 text-2xl font-semibold text-[#252A30] sm:text-3xl">
+            {heading}
+          </h2>
+
+          <p className="mt-6 text-base leading-8 text-[#66615B] sm:text-lg">
             {intro}
           </p>
         </div>
 
+        {/* PRACTICE AREAS GRID */}
         <div className="mt-16 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
-          {areas.map((area) => (
+          {areas.map((area, index) => (
             <article
               key={area.title}
-              className="rounded-[2rem] border border-white/10 bg-white/5 p-8 shadow-lg transition duration-300 hover:-translate-y-1 hover:border-amber-600/40 hover:bg-white/[0.07]"
+              className="group rounded-[2rem] border border-[#E7E0D7] bg-white p-8 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#B20E03] hover:shadow-xl"
             >
-              <div className="mb-5 h-10 w-10 rounded-full border border-amber-600/40 bg-amber-600/10" />
+              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-[#B20E03]/20 bg-[#B20E03]/5 transition group-hover:bg-[#B20E03]">
+                <span className="text-sm font-bold text-[#B20E03] transition group-hover:text-white">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+              </div>
 
-              <h2 className="text-xl font-semibold text-white">
+              <h3 className="text-xl font-semibold leading-snug text-[#252A30] transition group-hover:text-[#B20E03]">
                 {area.title}
-              </h2>
+              </h3>
 
-              <p className="mt-4 text-sm leading-8 text-slate-300">
+              <div className="my-5 h-1 w-10 rounded-full bg-[#D2B48C]" />
+
+              <p className="text-sm leading-8 text-[#66615B]">
                 {area.description}
               </p>
             </article>
           ))}
         </div>
+
+        {/* BOTTOM SECTION */}
+        <div className="mt-20 rounded-[2rem] bg-[#252A30] px-8 py-12 text-center shadow-lg sm:px-12">
+          <p className="text-sm font-bold uppercase tracking-[0.25em] text-[#D2B48C]">
+            SOLIDARITY LAW OFFICE
+          </p>
+
+          <h2 className="mt-5 text-2xl font-bold text-white sm:text-3xl">
+            {isID
+              ? "Kami Siap Mendampingi Permasalahan Hukum Anda"
+              : "We Are Ready to Assist with Your Legal Matters"}
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#E1E1E1]">
+            {isID
+              ? "Konsultasikan kebutuhan hukum Anda bersama tim profesional Solidarity Law Office."
+              : "Discuss your legal needs with the professional team at Solidarity Law Office."}
+          </p>
+
+          <a
+            href="/consultation"
+            className="mt-8 inline-flex rounded-xl bg-[#B20E03] px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-[#D12A1E]"
+          >
+            {isID ? "Konsultasi Sekarang" : "Consult Now"}
+          </a>
+        </div>
+
       </div>
-    </section>
+    </main>
   );
 }
