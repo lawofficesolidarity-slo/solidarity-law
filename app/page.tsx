@@ -94,7 +94,7 @@ export default function HomePage() {
       image: "/sonny.jpg",
     },
     {
-      name: "ANDIKA PRASETIA SINAGA, S.H.",
+      name: "ANDIKA PRASETIA SINAGA, S.H., M.H.",
       role: "Partner",
       image: "/andika.jpg",
     },
