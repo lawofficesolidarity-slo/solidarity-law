@@ -4,6 +4,39 @@ import { createClient } from "@/lib/supabase/server";
 
 const BASE_URL = "https://www.solidaritylawoffice.com";
 
+const regionSlugs = [
+  "semarang",
+  "kabupaten-semarang",
+  "kendal",
+  "demak",
+  "kudus",
+  "jepara",
+  "pati",
+  "batang",
+  "pekalongan",
+  "kabupaten-pekalongan",
+  "surakarta",
+  "tegal",
+  "sleman",
+  "yogyakarta",
+  "surabaya",
+  "magelang",
+  "klaten",
+  "bekasi",
+  "depok",
+  "bogor",
+  "tangerang",
+  "tangerang-selatan",
+  "jakarta-utara",
+  "jakarta-timur",
+  "jakarta-selatan",
+  "jakarta-barat",
+  "jakarta-pusat",
+  "serang",
+  "cilegon",
+  "banten",
+];
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
 
@@ -50,6 +83,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const regionPages: MetadataRoute.Sitemap = regionSlugs.map((slug) => ({
+    url: `${BASE_URL}/wilayah-layanan/${slug}`,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
   const articlePages: MetadataRoute.Sitemap = (articles ?? [])
     .filter((article) => article.slug)
     .map((article) => ({
@@ -61,5 +100,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...staticPages, ...articlePages];
+  return [...staticPages, ...regionPages, ...articlePages];
 }
