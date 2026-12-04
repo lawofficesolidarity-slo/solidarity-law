@@ -79,7 +79,6 @@ His areas of interest and practice support include civil law, criminal law, lega
       ],
 
       paralegals: [
-        { name: "DODI RANGGA BAYU SETYAWAN", image: "/paralegal-1.jpg" },
         { name: "ROY SUSILO", image: "/paralegal-3.jpg" },
         { name: "SLAMET MULYONO", image: "/paralegal-4.jpg" },
         { name: "AGUNG SEDAYU", image: "/agung.jpg" },
@@ -166,7 +165,6 @@ Bidang minat dan dukungan praktiknya meliputi hukum perdata, hukum pidana, legal
       ],
 
       paralegals: [
-        { name: "DODI RANGGA BAYU SETYAWAN", image: "/paralegal-1.jpg" },
         { name: "ROY SUSILO", image: "/paralegal-3.jpg" },
         { name: "SLAMET MULYONO", image: "/paralegal-4.jpg" },
         { name: "AGUNG SEDAYU", image: "/agung.jpg" },

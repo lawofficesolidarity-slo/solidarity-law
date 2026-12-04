@@ -125,11 +125,11 @@ export default function OurTeamPage() {
         <section className="mt-16">
           {renderSectionHeading("Paralegal")}
 
-          <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mx-auto grid max-w-4xl grid-cols-1 justify-items-center gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {team.paralegals.map((person) => (
               <article
                 key={person.name}
-                className="overflow-hidden rounded-[2rem] border border-[#E7E0D7] bg-white p-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                className="w-full max-w-[300px] overflow-hidden rounded-[2rem] border border-[#E7E0D7] bg-white p-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="flex h-[320px] items-center justify-center overflow-hidden rounded-2xl bg-[#F9F7F3] p-2">
                   <img
